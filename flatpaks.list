@@ -1,0 +1,6 @@
+# Flathub apps installed system-wide on first boot (and whenever this list changes in a new image).
+# One app ID per line. Removing a line here does not uninstall the app.
+com.discordapp.Discord
+dev.zed.Zed
+com.vysp3r.ProtonPlus
+com.github.tchx84.Flatseal

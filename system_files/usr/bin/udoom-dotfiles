@@ -1,0 +1,38 @@
+#!/usr/bin/bash
+# Puts your dotfiles in place on uDoom. The image already has every system package they need, so
+# this skips the package step (dnf can't change an atomic system anyway) and does the per-user part:
+# clone, stow into ~, the tools they keep in ~/.local, shell plugins, zsh as login shell.
+#   udoom-dotfiles [git-url]    default: $UDOOM_DOTFILES_REPO or ~/dot-files if it already exists
+set -euo pipefail
+
+dir="${UDOOM_DOTFILES_DIR:-$HOME/dot-files}"
+url="${1:-${UDOOM_DOTFILES_REPO:-}}"
+
+if [[ ! -d $dir/.git ]]; then
+	[[ -n $url ]] || { echo "usage: udoom-dotfiles <git-url of your dot-files repo>" >&2; exit 2; }
+	git clone "$url" "$dir"
+fi
+cd "$dir"
+
+# links into ~ and the theme, without packages (setup.sh asks before changing anything)
+./setup.sh --wm sway --no-packages
+
+# tools the dotfiles install per user into ~/.local (no root needed)
+for extra in starship lazygit lazydocker yazi rmpc mpd-mpris ttyper tree-sitter-cli \
+	nerd-font tela-circle bibata gpu-screen-recorder autotiling; do
+	if [[ -x packages/extra/$extra.sh ]]; then
+		echo "==> $extra"
+		bash "packages/extra/$extra.sh" || echo "!! $extra failed, carrying on" >&2
+	fi
+done
+
+# zsh and tmux plugins, pinned (packages/plugins.txt)
+[[ -x packages/plugins.sh ]] && ./packages/plugins.sh
+
+# zsh as the login shell (chsh is not on atomic images; usermod through sudo is)
+if [[ $(getent passwd "$USER" | cut -d: -f7) != */zsh ]]; then
+	sudo usermod --shell /usr/bin/zsh "$USER"
+fi
+
+echo
+echo "Done. Log out, pick \"uDoom (SwayFX)\" on the login screen, and log in."

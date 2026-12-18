@@ -1,0 +1,2 @@
+# NVIDIA: keep nouveau out, give the driver kernel modesetting and a framebuffer (needed by Sway)
+kargs = ["rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1", "nvidia-drm.fbdev=1"]

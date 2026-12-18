@@ -1,0 +1,84 @@
+---
+name: Build uDoom
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore: ['**/README.md']
+  schedule:
+    - cron: '20 9 * * *'  # daily, after Universal Blue's akmods and Fedora's base refresh
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: udoom
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
+  FEDORA_VERSION: "45"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and push
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: ublue-os/remove-unwanted-software@v9
+
+      - name: Lowercase names and tags
+        id: meta
+        run: |
+          echo "registry=${IMAGE_REGISTRY,,}" >> "$GITHUB_OUTPUT"
+          echo "vendor=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "tags=latest ${FEDORA_VERSION} ${FEDORA_VERSION}-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Build image
+        run: |
+          sudo podman build \
+            --pull=newer \
+            --build-arg FEDORA_VERSION="${FEDORA_VERSION}" \
+            --build-arg IMAGE_NAME="${IMAGE_NAME}" \
+            --build-arg IMAGE_VENDOR="${{ steps.meta.outputs.vendor }}" \
+            --label org.opencontainers.image.title=uDoom \
+            --label org.opencontainers.image.description="Fedora Sway Atomic + SwayFX, NVIDIA and Intel Arc, Steam" \
+            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
+            --label containers.bootc=1 \
+            --tag "localhost/${IMAGE_NAME}:latest" \
+            .
+
+      - name: Push to GHCR
+        id: push
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for tag in ${TAGS}; do
+            sudo podman push --digestfile=/tmp/digest "localhost/${IMAGE_NAME}:latest" "${REGISTRY}/${IMAGE_NAME}:${tag}"
+          done
+          echo "digest=$(cat /tmp/digest)" >> "$GITHUB_OUTPUT"
+
+      - name: Install cosign
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ""
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cosign sign -y --key env://COSIGN_PRIVATE_KEY "${REGISTRY}/${IMAGE_NAME}@${DIGEST}"

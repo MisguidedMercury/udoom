@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=uDoom (SwayFX)
+Comment=SwayFX with the uDoom desktop shell
+Exec=/usr/bin/udoom-sway
+Type=Application
+DesktopNames=sway

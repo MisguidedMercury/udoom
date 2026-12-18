@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Installs the apps in /usr/share/udoom/flatpaks.list from Flathub, once per version of the list.
+set -euo pipefail
+list=/usr/share/udoom/flatpaks.list
+stamp=/var/lib/udoom/flatpaks.sha256
+sum="$(sha256sum "$list" | cut -d' ' -f1)"
+[[ -f $stamp && $(cat "$stamp") == "$sum" ]] && exit 0
+
+flatpak remote-add --system --if-not-exists flathub /etc/flatpak/remotes.d/flathub.flatpakrepo
+mapfile -t apps < <(grep -vE '^\s*(#|$)' "$list")
+((${#apps[@]})) && flatpak install --system --noninteractive --or-update flathub "${apps[@]}"
+
+mkdir -p "${stamp%/*}"
+echo "$sum" >"$stamp"

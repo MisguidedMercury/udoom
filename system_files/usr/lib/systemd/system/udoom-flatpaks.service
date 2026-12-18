@@ -1,0 +1,14 @@
+[Unit]
+Description=Install uDoom's Flatpak apps (Discord, Zed, ProtonPlus)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/usr/share/udoom/flatpaks.list
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/udoom-flatpaks
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

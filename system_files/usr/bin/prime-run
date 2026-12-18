@@ -1,0 +1,4 @@
+#!/usr/bin/bash
+# Run a program on the NVIDIA GPU of a hybrid laptop (Steam launch options: prime-run %command%)
+export __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia
+exec "$@"

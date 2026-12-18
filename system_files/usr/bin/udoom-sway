@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# uDoom's Sway session. Sway refuses to start while the proprietary-licensed NVIDIA module is
+# loaded unless told otherwise; on the laptop (Intel draws, NVIDIA offloads) and an NVIDIA desktop
+# that flag is needed, on an Intel-only machine it isn't.
+args=()
+if [[ -d /sys/module/nvidia ]]; then
+	args+=(--unsupported-gpu)
+	export __GL_GSYNC_ALLOWED=1 __GL_VRR_ALLOWED=1
+	export NVD_BACKEND=direct # VA-API on NVIDIA (libva-nvidia-driver)
+fi
+export XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" ELECTRON_OZONE_PLATFORM_HINT=auto
+exec sway "${args[@]}" "$@"

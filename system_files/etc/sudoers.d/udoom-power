@@ -1,0 +1,3 @@
+# The desktop shell switches TLP profiles and the charge limit without a password prompt
+# (what the dotfiles' packages/system.sh power sets up per user, here for the wheel group).
+%wheel ALL=(root) NOPASSWD: /usr/bin/tlp performance, /usr/bin/tlp balanced, /usr/bin/tlp power-saver, /usr/bin/desktop-charge-limit
