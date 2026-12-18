@@ -25,7 +25,7 @@ PACKAGES=(
 	# what the dotfiles' scripts lean on
 	curl wget xdg-utils xdg-user-dirs flatpak
 )
+# TLP manages power (the dotfiles' choice). Fedora ships tuned + tuned-ppd, which conflict with
+# TLP at the package level, so they go first.
+dnf5 -y remove tuned tuned-ppd power-profiles-daemon || true
 dnf5 -y install --skip-unavailable "${PACKAGES[@]}"
-
-# TLP manages power (the dotfiles' choice); power-profiles-daemon and tuned would fight it
-dnf5 -y remove power-profiles-daemon tuned tuned-ppd || true
